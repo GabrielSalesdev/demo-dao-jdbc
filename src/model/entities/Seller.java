@@ -49,15 +49,15 @@ public class Seller implements Serializable {
         this.email = email;
     }
 
-    public Date getBirthDate() {
-        return birthDate;
+    public Date getBirthDate(java.sql.Date birthDate) {
+        return this.birthDate;
     }
 
     public void setBirthDate(Date birthDate) {
         this.birthDate = birthDate;
     }
 
-    public Double getBaseSalary() {
+    public Double getBaseSalary(double baseSalary) {
         return BaseSalary;
     }
 
