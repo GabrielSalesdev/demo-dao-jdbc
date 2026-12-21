@@ -15,7 +15,9 @@ public class Seller implements Serializable {
 
     private Department department;
 
-    public Seller(){}
+    public Seller() {
+    }
+
     public Seller(Integer id, String name, String email, Date birthDate, Double BaseSalary, Department department) {
         this.id = id;
         this.name = name;
@@ -49,7 +51,7 @@ public class Seller implements Serializable {
         this.email = email;
     }
 
-    public Date getBirthDate(java.sql.Date birthDate) {
+    public Date getBirthDate() {
         return this.birthDate;
     }
 
@@ -57,7 +59,7 @@ public class Seller implements Serializable {
         this.birthDate = birthDate;
     }
 
-    public Double getBaseSalary(double baseSalary) {
+    public Double getBaseSalary() {
         return BaseSalary;
     }
 
@@ -97,4 +99,5 @@ public class Seller implements Serializable {
                 ", department=" + department +
                 '}';
     }
+
 }
