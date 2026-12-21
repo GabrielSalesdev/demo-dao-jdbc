@@ -13,8 +13,8 @@ import java.util.Map;
 
 
 public class SellerDaoJDBC implements SellerDao {
-    private Connection conn;
 
+    private Connection conn;
     public SellerDaoJDBC(Connection conn) {
         this.conn = conn;
     }
@@ -55,19 +55,19 @@ public class SellerDaoJDBC implements SellerDao {
     }
 
     @Override
-    public void update(Seller d) {
+    public void update(Seller s) {
         PreparedStatement st = null;
         try {
             st = conn.prepareStatement(
                     "UPDATE seller " +
                          "SET Name = ?, Email = ?, BirthDate = ?, BaseSalary = ?, DepartmentId = ? " +
-                         "WHERE Id = ?", Statement.RETURN_GENERATED_KEYS);
-            st.setString(1, d.getName());
-            st.setString(2, d.getEmail());
-            st.setDate(3, new java.sql.Date(d.getBirthDate().getTime()));
-            st.setDouble(4, d.getBaseSalary());
-            st.setInt(5, d.getDepartment().getId());
-            st.setInt(6, d.getId());
+                         "WHERE Id = ?");
+            st.setString(1, s.getName());
+            st.setString(2, s.getEmail());
+            st.setDate(3, new java.sql.Date(s.getBirthDate().getTime()));
+            st.setDouble(4, s.getBaseSalary());
+            st.setInt(5, s.getDepartment().getId());
+            st.setInt(6, s.getId());
 
             st.executeUpdate();
         }
@@ -80,21 +80,34 @@ public class SellerDaoJDBC implements SellerDao {
     }
 
     @Override
-    public void deleteById(Seller d) {
+    public void deleteById(Integer id) {
+        PreparedStatement st = null;
+        try {
+            st = conn.prepareStatement(" DELETE FROM seller WHERE Id = ?");
 
+            st.setInt(1, id);
+            st.executeUpdate();
+        }
+        catch (SQLException e) {
+            throw new  DbException(e.getMessage());
+        }
+        finally {
+            DB.closeStatement(st);
+        }
+    }
     }
 
     @Override
     public Seller findById(Integer id) {
-        PreparedStatement ps = null;
+        PreparedStatement st = null;
         ResultSet rs = null;
         try {
-            ps = conn.prepareStatement("SELECT seller.*,department.Name as DepName " +
+            st = conn.prepareStatement("SELECT seller.*,department.Name as DepName " +
                     "FROM seller INNER JOIN department " +
                     "ON seller.DepartmentId = department.Id " +
                     "WHERE seller.Id = ?");
-            ps.setInt(1, id);
-            rs = ps.executeQuery();
+            st.setInt(1, id);
+            rs = st.executeQuery();
             if (rs.next()) {
                 Department d = instantiateDepartment(rs); 
                 Seller s = instantiateSeller(rs, d);
@@ -106,7 +119,7 @@ public class SellerDaoJDBC implements SellerDao {
             throw new DbException(e.getMessage());
         }
         finally {
-            DB.closeStatement(ps);
+            DB.closeStatement(st);
             DB.closeResultSet(rs);
         }
     }
