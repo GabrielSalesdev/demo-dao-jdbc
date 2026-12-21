@@ -3,6 +3,8 @@ package application;
 import model.dao.DaoFactory;
 import model.dao.DepartmentDao;
 import model.entities.Department;
+
+import java.util.List;
 import java.util.Scanner;
 
 public class Program {

@@ -11,10 +11,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-
 public class SellerDaoJDBC implements SellerDao {
 
     private Connection conn;
+
     public SellerDaoJDBC(Connection conn) {
         this.conn = conn;
     }
@@ -22,32 +22,37 @@ public class SellerDaoJDBC implements SellerDao {
     @Override
     public void insert(Seller s) {
         PreparedStatement st = null;
+
         try {
             st = conn.prepareStatement(
-                    "INSERT INTO seller" +
-                        "Name, Email, BirthDate, BaseSalary, DepartmentId)" +
-                        "VALUES (?, ?, ?, ?, ?))", Statement.RETURN_GENERATED_KEYS);
+                    "INSERT INTO seller " +
+                            "(Name, Email, BirthDate, BaseSalary, DepartmentId) " +
+                            "VALUES (?, ?, ?, ?, ?)",
+                    Statement.RETURN_GENERATED_KEYS);
+
             st.setString(1, s.getName());
             st.setString(2, s.getEmail());
             st.setDate(3, new java.sql.Date(s.getBirthDate().getTime()));
             st.setDouble(4, s.getBaseSalary());
             st.setInt(5, s.getDepartment().getId());
+
             int row = st.executeUpdate();
+
             if (row > 0) {
                 ResultSet rs = st.getGeneratedKeys();
+
                 if (rs.next()) {
                     int id = rs.getInt(1);
                     s.setId(id);
                 }
-                DB.closeResultSet(rs);
-            }
-            else{
-                throw new DbException("Unexpected erro! No rows affected!");
-            }
 
+                DB.closeResultSet(rs);
+            } else {
+                throw new DbException("Unexpected error! No rows affected!");
+            }
         }
         catch (SQLException e) {
-            throw new  DbException(e.getMessage());
+            throw new DbException(e.getMessage());
         }
         finally {
             DB.closeStatement(st);
@@ -57,11 +62,13 @@ public class SellerDaoJDBC implements SellerDao {
     @Override
     public void update(Seller s) {
         PreparedStatement st = null;
+
         try {
             st = conn.prepareStatement(
                     "UPDATE seller " +
-                         "SET Name = ?, Email = ?, BirthDate = ?, BaseSalary = ?, DepartmentId = ? " +
-                         "WHERE Id = ?");
+                            "SET Name = ?, Email = ?, BirthDate = ?, BaseSalary = ?, DepartmentId = ? " +
+                            "WHERE Id = ?");
+
             st.setString(1, s.getName());
             st.setString(2, s.getEmail());
             st.setDate(3, new java.sql.Date(s.getBirthDate().getTime()));
@@ -72,7 +79,7 @@ public class SellerDaoJDBC implements SellerDao {
             st.executeUpdate();
         }
         catch (SQLException e) {
-            throw new  DbException(e.getMessage());
+            throw new DbException(e.getMessage());
         }
         finally {
             DB.closeStatement(st);
@@ -82,63 +89,73 @@ public class SellerDaoJDBC implements SellerDao {
     @Override
     public void deleteById(Integer id) {
         PreparedStatement st = null;
+
         try {
-            st = conn.prepareStatement(" DELETE FROM seller WHERE Id = ?");
+            st = conn.prepareStatement(
+                    "DELETE FROM seller WHERE Id = ?");
 
             st.setInt(1, id);
             st.executeUpdate();
-        }
-        catch (SQLException e) {
-            throw new  DbException(e.getMessage());
-        }
-        finally {
-            DB.closeStatement(st);
-        }
-    }
-    }
-
-    @Override
-    public Seller findById(Integer id) {
-        PreparedStatement st = null;
-        ResultSet rs = null;
-        try {
-            st = conn.prepareStatement("SELECT seller.*,department.Name as DepName " +
-                    "FROM seller INNER JOIN department " +
-                    "ON seller.DepartmentId = department.Id " +
-                    "WHERE seller.Id = ?");
-            st.setInt(1, id);
-            rs = st.executeQuery();
-            if (rs.next()) {
-                Department d = instantiateDepartment(rs); 
-                Seller s = instantiateSeller(rs, d);
-                return s;
-            }
-            return null;
         }
         catch (SQLException e) {
             throw new DbException(e.getMessage());
         }
         finally {
             DB.closeStatement(st);
+        }
+    }
+
+    @Override
+    public Seller findById(Integer id) {
+        PreparedStatement st = null;
+        ResultSet rs = null;
+
+        try {
+            st = conn.prepareStatement(
+                    "SELECT seller.*, department.Name as DepName " +
+                            "FROM seller INNER JOIN department " +
+                            "ON seller.DepartmentId = department.Id " +
+                            "WHERE seller.Id = ?");
+
+            st.setInt(1, id);
+            rs = st.executeQuery();
+
+            if (rs.next()) {
+                Department d = instantiateDepartment(rs);
+                Seller s = instantiateSeller(rs, d);
+                return s;
+            }
+
+            return null;
+        }
+        catch (SQLException e) {
+            throw new DbException(e.getMessage());
+        }
+        finally {
             DB.closeResultSet(rs);
+            DB.closeStatement(st);
         }
     }
 
     private Seller instantiateSeller(ResultSet rs, Department d) throws SQLException {
         Seller s = new Seller();
+
         s.setId(rs.getInt("Id"));
         s.setName(rs.getString("Name"));
         s.setEmail(rs.getString("Email"));
         s.setBaseSalary(rs.getDouble("BaseSalary"));
         s.setBirthDate(rs.getDate("BirthDate"));
         s.setDepartment(d);
+
         return s;
     }
 
     private Department instantiateDepartment(ResultSet rs) throws SQLException {
         Department dep = new Department();
+
         dep.setId(rs.getInt("DepartmentId"));
-        dep.setName(rs.getString("Name"));
+        dep.setName(rs.getString("DepName"));
+
         return dep;
     }
 
@@ -146,18 +163,22 @@ public class SellerDaoJDBC implements SellerDao {
     public List<Seller> findAll() {
         PreparedStatement ps = null;
         ResultSet rs = null;
+
         try {
             ps = conn.prepareStatement(
-                    "SELECT seller.*,department.Name as DepName " +
+                    "SELECT seller.*, department.Name as DepName " +
                             "FROM seller INNER JOIN department " +
                             "ON seller.DepartmentId = department.Id " +
-                            "ORDER BY Name");
+                            "ORDER BY seller.Name");
+
             rs = ps.executeQuery();
-            List<Seller> list  = new ArrayList<>();
+
+            List<Seller> list = new ArrayList<>();
             Map<Integer, Department> map = new HashMap<>();
 
             while (rs.next()) {
                 Department dep = map.get(rs.getInt("DepartmentId"));
+
                 if (dep == null) {
                     dep = instantiateDepartment(rs);
                     map.put(rs.getInt("DepartmentId"), dep);
@@ -166,14 +187,15 @@ public class SellerDaoJDBC implements SellerDao {
                 Seller s = instantiateSeller(rs, dep);
                 list.add(s);
             }
+
             return list;
         }
         catch (SQLException e) {
             throw new DbException(e.getMessage());
         }
         finally {
-            DB.closeStatement(ps);
             DB.closeResultSet(rs);
+            DB.closeStatement(ps);
         }
     }
 
@@ -181,21 +203,24 @@ public class SellerDaoJDBC implements SellerDao {
     public List<Seller> findByDepartment(Department d) {
         PreparedStatement ps = null;
         ResultSet rs = null;
+
         try {
             ps = conn.prepareStatement(
-                    "SELECT seller.*,department.Name as DepName " +
+                    "SELECT seller.*, department.Name as DepName " +
                             "FROM seller INNER JOIN department " +
                             "ON seller.DepartmentId = department.Id " +
-                            "WHERE DepartmentId = 2 " +
-                            "ORDER BY Name");
+                            "WHERE seller.DepartmentId = ? " +
+                            "ORDER BY seller.Name");
+
             ps.setInt(1, d.getId());
             rs = ps.executeQuery();
 
-            List<Seller> list  = new ArrayList<>();
+            List<Seller> list = new ArrayList<>();
             Map<Integer, Department> map = new HashMap<>();
 
             while (rs.next()) {
                 Department dep = map.get(rs.getInt("DepartmentId"));
+
                 if (dep == null) {
                     dep = instantiateDepartment(rs);
                     map.put(rs.getInt("DepartmentId"), dep);
@@ -204,14 +229,15 @@ public class SellerDaoJDBC implements SellerDao {
                 Seller s = instantiateSeller(rs, dep);
                 list.add(s);
             }
+
             return list;
         }
         catch (SQLException e) {
             throw new DbException(e.getMessage());
         }
         finally {
-            DB.closeStatement(ps);
             DB.closeResultSet(rs);
+            DB.closeStatement(ps);
         }
     }
 }
