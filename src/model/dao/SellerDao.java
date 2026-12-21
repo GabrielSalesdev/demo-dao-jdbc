@@ -11,4 +11,5 @@ public interface SellerDao {
     void deleteById(Seller d);
     Seller findById(Integer id);
     List<Seller> findAll();
+    List<Seller> findByDepartment(Department d);
 }
