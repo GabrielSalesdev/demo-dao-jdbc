@@ -12,23 +12,24 @@ import java.util.List;
 import java.util.Map;
 
 public class SellerDaoJDBC implements SellerDao {
-
+    //Armazena uma conexão com o bd
     private Connection conn;
 
+    //Construtores, o segundo recebe a conexão com bd
+    public SellerDaoJDBC() {}
     public SellerDaoJDBC(Connection conn) {
         this.conn = conn;
     }
 
+    //Um Vendedor possui -- Id || Nome || Email || Data de nascimento || Sálario base || !Departamento!
+
     @Override
+    //Insere um vendedor no banco e recupera ser ID gerado automaticamente
     public void insert(Seller s) {
         PreparedStatement st = null;
-
         try {
-            st = conn.prepareStatement(
-                    "INSERT INTO seller " +
-                            "(Name, Email, BirthDate, BaseSalary, DepartmentId) " +
-                            "VALUES (?, ?, ?, ?, ?)",
-                    Statement.RETURN_GENERATED_KEYS);
+            st = conn.prepareStatement "INSERT INTO seller (Name, Email, BirthDate, BaseSalary, DepartmentId) " +
+                            "VALUES (?, ?, ?, ?, ?)", Statement.RETURN_GENERATED_KEYS);
 
             st.setString(1, s.getName());
             st.setString(2, s.getEmail());
@@ -36,8 +37,8 @@ public class SellerDaoJDBC implements SellerDao {
             st.setDouble(4, s.getBaseSalary());
             st.setInt(5, s.getDepartment().getId());
 
+            // Verifica se o cadastro do vendedor foi realizado e recupera o ID gerado pelo banco
             int row = st.executeUpdate();
-
             if (row > 0) {
                 ResultSet rs = st.getGeneratedKeys();
 
@@ -45,7 +46,6 @@ public class SellerDaoJDBC implements SellerDao {
                     int id = rs.getInt(1);
                     s.setId(id);
                 }
-
                 DB.closeResultSet(rs);
             } else {
                 throw new DbException("Unexpected error! No rows affected!");
@@ -60,14 +60,13 @@ public class SellerDaoJDBC implements SellerDao {
     }
 
     @Override
+    // Atualiza os dados de um vendedor com base no seu id
     public void update(Seller s) {
         PreparedStatement st = null;
 
         try {
-            st = conn.prepareStatement(
-                    "UPDATE seller " +
-                            "SET Name = ?, Email = ?, BirthDate = ?, BaseSalary = ?, DepartmentId = ? " +
-                            "WHERE Id = ?");
+            st = conn.prepareStatement("UPDATE seller SET Name = ?, Email = ?, BirthDate = ?, BaseSalary = ?, " +
+                            "DepartmentId = ? WHERE Id = ?");
 
             st.setString(1, s.getName());
             st.setString(2, s.getEmail());
@@ -75,7 +74,6 @@ public class SellerDaoJDBC implements SellerDao {
             st.setDouble(4, s.getBaseSalary());
             st.setInt(5, s.getDepartment().getId());
             st.setInt(6, s.getId());
-
             st.executeUpdate();
         }
         catch (SQLException e) {
@@ -87,13 +85,12 @@ public class SellerDaoJDBC implements SellerDao {
     }
 
     @Override
+    //Deleta um vendedor do banco com base no seu id
     public void deleteById(Integer id) {
         PreparedStatement st = null;
 
         try {
-            st = conn.prepareStatement(
-                    "DELETE FROM seller WHERE Id = ?");
-
+            st = conn.prepareStatement("DELETE FROM seller WHERE Id = ?");
             st.setInt(1, id);
             st.executeUpdate();
         }
@@ -106,16 +103,14 @@ public class SellerDaoJDBC implements SellerDao {
     }
 
     @Override
+    // Busca un vendedor pelo ID, incluindo os dados do seu departamento
     public Seller findById(Integer id) {
         PreparedStatement st = null;
         ResultSet rs = null;
 
         try {
-            st = conn.prepareStatement(
-                    "SELECT seller.*, department.Name as DepName " +
-                            "FROM seller INNER JOIN department " +
-                            "ON seller.DepartmentId = department.Id " +
-                            "WHERE seller.Id = ?");
+            st = conn.prepareStatement("SELECT seller.*, department.Name as DepName FROM seller INNER JOIN department " +
+                            "ON seller.DepartmentId = department.Id WHERE seller.Id = ?");
 
             st.setInt(1, id);
             rs = st.executeQuery();
@@ -125,7 +120,6 @@ public class SellerDaoJDBC implements SellerDao {
                 Seller s = instantiateSeller(rs, d);
                 return s;
             }
-
             return null;
         }
         catch (SQLException e) {
@@ -137,42 +131,18 @@ public class SellerDaoJDBC implements SellerDao {
         }
     }
 
-    private Seller instantiateSeller(ResultSet rs, Department d) throws SQLException {
-        Seller s = new Seller();
-
-        s.setId(rs.getInt("Id"));
-        s.setName(rs.getString("Name"));
-        s.setEmail(rs.getString("Email"));
-        s.setBaseSalary(rs.getDouble("BaseSalary"));
-        s.setBirthDate(rs.getDate("BirthDate"));
-        s.setDepartment(d);
-
-        return s;
-    }
-
-    private Department instantiateDepartment(ResultSet rs) throws SQLException {
-        Department dep = new Department();
-
-        dep.setId(rs.getInt("DepartmentId"));
-        dep.setName(rs.getString("DepName"));
-
-        return dep;
-    }
-
     @Override
+    // Retorna todos os vendedores cadastrados (Em ordem alfabetica)
     public List<Seller> findAll() {
         PreparedStatement ps = null;
         ResultSet rs = null;
 
         try {
             ps = conn.prepareStatement(
-                    "SELECT seller.*, department.Name as DepName " +
-                            "FROM seller INNER JOIN department " +
-                            "ON seller.DepartmentId = department.Id " +
-                            "ORDER BY seller.Name");
+                    "SELECT seller.*, department.Name as DepName FROM seller INNER JOIN department " +
+                    "ON seller.DepartmentId = department.Id ORDER BY seller.Name");
 
             rs = ps.executeQuery();
-
             List<Seller> list = new ArrayList<>();
             Map<Integer, Department> map = new HashMap<>();
 
@@ -187,7 +157,6 @@ public class SellerDaoJDBC implements SellerDao {
                 Seller s = instantiateSeller(rs, dep);
                 list.add(s);
             }
-
             return list;
         }
         catch (SQLException e) {
@@ -200,14 +169,14 @@ public class SellerDaoJDBC implements SellerDao {
     }
 
     @Override
+    // Busca todos os vendedores de um departamento específico, organizados pelo nome.
     public List<Seller> findByDepartment(Department d) {
         PreparedStatement ps = null;
         ResultSet rs = null;
 
         try {
             ps = conn.prepareStatement(
-                    "SELECT seller.*, department.Name as DepName " +
-                            "FROM seller INNER JOIN department " +
+                    "SELECT seller.*, department.Name as DepName FROM seller INNER JOIN department " +
                             "ON seller.DepartmentId = department.Id " +
                             "WHERE seller.DepartmentId = ? " +
                             "ORDER BY seller.Name");
@@ -239,5 +208,23 @@ public class SellerDaoJDBC implements SellerDao {
             DB.closeResultSet(rs);
             DB.closeStatement(ps);
         }
+    }
+    //Cria um objeto Seller preenchendo seus atributos com os dados do ResultSet.
+    private Seller instantiateSeller(ResultSet rs, Department d) throws SQLException {
+        Seller s = new Seller();
+        s.setId(rs.getInt("Id"));
+        s.setName(rs.getString("Name"));
+        s.setEmail(rs.getString("Email"));
+        s.setBaseSalary(rs.getDouble("BaseSalary"));
+        s.setBirthDate(rs.getDate("BirthDate"));
+        s.setDepartment(d);
+        return s;
+    }
+    // Cria um objeto Department preenchendo seus atributos com os dados do ResultSet.
+    private Department instantiateDepartment(ResultSet rs) throws SQLException {
+        Department dep = new Department();
+        dep.setId(rs.getInt("DepartmentId"));
+        dep.setName(rs.getString("DepName"));
+        return dep;
     }
 }

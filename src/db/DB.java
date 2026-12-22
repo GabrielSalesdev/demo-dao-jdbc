@@ -11,8 +11,10 @@ import java.util.Properties;
 
 public class DB {
 
+	// Armazena a conexão com o banco de dados.
 	private static Connection conn = null;
-	
+
+	// Estabelece a conexão com o banco, caso ainda não exista.
 	public static Connection getConnection() {
 		if (conn == null) {
 			try {
@@ -26,7 +28,8 @@ public class DB {
 		}
 		return conn;
 	}
-	
+
+	// Fecha a conexão com o banco de dados.
 	public static void closeConnection() {
 		if (conn != null) {
 			try {
@@ -36,7 +39,8 @@ public class DB {
 			}
 		}
 	}
-	
+
+	// Lê o arquivo db.properties e retorna suas configurações.
 	private static Properties loadProperties() {
 		try (FileInputStream fs = new FileInputStream("db.properties")) {
 			Properties props = new Properties();
@@ -47,7 +51,8 @@ public class DB {
 			throw new DbException(e.getMessage());
 		}
 	}
-	
+
+	// Fecha o Statement utilizado na execução dos comandos SQL.
 	public static void closeStatement(Statement st) {
 		if (st != null) {
 			try {
@@ -58,6 +63,7 @@ public class DB {
 		}
 	}
 
+	// Fecha o ResultSet utilizado para armazenar os resultados de consultas.
 	public static void closeResultSet(ResultSet rs) {
 		if (rs != null) {
 			try {
